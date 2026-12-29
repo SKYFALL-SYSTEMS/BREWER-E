@@ -1,0 +1,50 @@
+name: Windows candidate
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain
+      - name: Validate synthetic TUN and XHTTP plans with pinned engines
+        shell: pwsh
+        run: |
+          $spec = Get-Content crates/brewer-process/src/provision.rs -Raw
+          foreach ($name in 'SING_BOX', 'XRAY') {
+            $engine = ($spec -split "const ${name}: Engine = Engine \{")[1].Split('}')[0]
+            $url = [regex]::Match($engine, 'archive: "([^"]+)"').Groups[1].Value
+            $hash = [regex]::Match($engine, 'sha256: "([a-f0-9]{64})"').Groups[1].Value
+            $exe = [regex]::Match($engine, 'executable: "([^"]+)"').Groups[1].Value
+            $dest = "$env:RUNNER_TEMP/$name"
+            Invoke-WebRequest $url -OutFile "$dest.zip"
+            if ((Get-FileHash "$dest.zip").Hash -ne $hash) { throw "Invalid digest for $name" }
+            Expand-Archive "$dest.zip" $dest
+            $path = (Get-ChildItem $dest -Recurse -Filter $exe).FullName
+            if (!$path -or !(Test-Path $path)) { throw "Missing $name" }
+            Set-Item "Env:BREWER_CHECK_$name" $path
+          }
+          cargo test --locked
+      - run: cargo build --locked --release -p brewer-slint -p brewer-daemon
+      - name: Test Windows service reinstall from another directory
+        shell: pwsh
+        run: |
+          $previous = "$env:RUNNER_TEMP/brewer-daemon.exe"
+          Copy-Item target/release/brewer-daemon.exe $previous
+          ./scripts/test-service-upgrade.ps1 -Previous $previous -PreviousVersion 0.12.0-rc.1 -DisposableHost
+      - run: python scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brewer-windows-x64
+          path: |
+            dist/*/*.zip
+            dist/*/SHA256SUMS
+          if-no-files-found: error

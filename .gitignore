@@ -1,0 +1,8 @@
+0.6.3/
+/BREWER-E-0.6.*
+
+/target/
+/dist/
+/apps/brewer-tauri/node_modules/
+/apps/brewer-tauri/dist/
+/apps/brewer-tauri/src-tauri/gen/

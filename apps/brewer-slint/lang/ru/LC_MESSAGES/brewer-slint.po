@@ -1,0 +1,785 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "AppWindow"
+msgid "Disconnected"
+msgstr "Отключено"
+
+msgctxt "AppWindow"
+msgid "Direct"
+msgstr "Напрямую"
+
+msgctxt "AppWindow"
+msgid "0 nodes"
+msgstr "0 узлов"
+
+msgctxt "AppWindow"
+msgid "0 B/s"
+msgstr "0 Б/с"
+
+msgctxt "AppWindow"
+msgid "↓ 0 B · ↑ 0 B"
+msgstr "↓ 0 Б · ↑ 0 Б"
+
+msgctxt "AppWindow"
+msgid "Connection"
+msgstr "Подключение"
+
+msgctxt "AppWindow"
+msgid "Inspector"
+msgstr "Инспектор сети"
+
+msgctxt "AppWindow"
+msgid "Profiles"
+msgstr "Профили"
+
+msgctxt "AppWindow"
+msgid "Routes"
+msgstr "Маршруты"
+
+msgctxt "AppWindow"
+msgid "Settings"
+msgstr "Настройки"
+
+msgctxt "AppWindow"
+msgid "sing-box · service"
+msgstr "sing-box · служба"
+
+msgctxt "AppWindow"
+msgid "sing-box · local"
+msgstr "sing-box · локально"
+
+msgctxt "AppWindow"
+msgid "Engine installed"
+msgstr "Ядро установлено"
+
+msgctxt "AppWindow"
+msgid "Download on demand"
+msgstr "Загрузка по запросу"
+
+msgctxt "AppWindow"
+msgid "Service active · TUN ready"
+msgstr "Служба активна (TUN без UAC)"
+
+msgctxt "AppWindow"
+msgid "Administrator"
+msgstr "Права администратора"
+
+msgctxt "AppWindow"
+msgid "Keys protected by DPAPI"
+msgstr "Ключи защищены DPAPI"
+
+msgctxt "AppWindow"
+msgid "Minimize"
+msgstr "Свернуть"
+
+msgctxt "AppWindow"
+msgid "To tray"
+msgstr "В трей"
+
+msgctxt "AppWindow"
+msgid "Connection inspector"
+msgstr "Инспектор соединений"
+
+msgctxt "AppWindow"
+msgid "Profiles and subscriptions"
+msgstr "Профили и подписки"
+
+msgctxt "AppWindow"
+msgid "Routes and lists"
+msgstr "Маршруты"
+
+msgctxt "AppWindow"
+msgid "Settings and service"
+msgstr "Настройки и служба"
+
+msgctxt "AppWindow"
+msgid "Traffic and routes"
+msgstr "Трафик и маршруты"
+
+msgctxt "AppWindow"
+msgid "See the rule and outbound used for each connection"
+msgstr "Какое правило и выход применились к каждому домену в реальном времени"
+
+msgctxt "AppWindow"
+msgid "Import, subscriptions, speed tests and map locations"
+msgstr "Импорт ключей, подписок, замер скорости и координаты на карте"
+
+msgctxt "AppWindow"
+msgid "Application rules, MetaCubeX and custom lists"
+msgstr "Приложения, домены и списки адресов"
+
+msgctxt "AppWindow"
+msgid "Network, startup, kill switch, service and backups"
+msgstr "Сетевой режим, автозапуск, Kill-Switch, служба Windows и резервные копии"
+
+msgctxt "AppWindow"
+msgid "Disconnect"
+msgstr "Отключиться"
+
+msgctxt "AppWindow"
+msgid "Connect"
+msgstr "Подключиться"
+
+msgctxt "AppWindow"
+msgid "+ Add profile"
+msgstr "+ Добавить профиль"
+
+msgctxt "AppWindow"
+msgid "+ Custom list"
+msgstr "+ Свой URL список"
+
+msgctxt "AppWindow"
+msgid "+ Add group"
+msgstr "+ Добавить группу"
+
+msgctxt "AppWindow"
+msgid "KILL SWITCH ACTIVE · Traffic blocked after tunnel failure."
+msgstr "KILL-SWITCH АКТИВЕН: исходящий трафик заблокирован после обрыва туннеля."
+
+msgctxt "AppWindow"
+msgid "Unblock"
+msgstr "Снять блокировку"
+
+msgctxt "AppWindow"
+msgid "ENGINE STATUS"
+msgstr "СОСТОЯНИЕ ЯДРА"
+
+msgctxt "AppWindow"
+msgid "TUN · all apps"
+msgstr "TUN · все приложения"
+
+msgctxt "AppWindow"
+msgid "Local proxy"
+msgstr "Локальный прокси"
+
+msgctxt "AppWindow"
+msgid "LIVE SPEED"
+msgstr "ЖИВАЯ СКОРОСТЬ"
+
+msgctxt "AppWindow"
+msgid "CONNECTIONS"
+msgstr "СОЕДИНЕНИЯ"
+
+msgctxt "AppWindow"
+msgid "Open inspector ›"
+msgstr "Открыть инспектор ›"
+
+msgctxt "AppWindow"
+msgid "DEFAULT ROUTE"
+msgstr "ОСНОВНОЙ МАРШРУТ"
+
+msgctxt "AppWindow"
+msgid "Hot switching available"
+msgstr "Горячее переключение активно"
+
+msgctxt "AppWindow"
+msgid "Profiles: {} · Groups: {}"
+msgstr "Профилей: {} · Групп: {}"
+
+msgctxt "AppWindow"
+msgid "NETWORK · 3D ROUTES"
+msgstr "ГЛОБАЛЬНАЯ СЕТЬ · 3D МАРШРУТЫ"
+
+msgctxt "AppWindow"
+msgid "Hide location"
+msgstr "Скрыть точку"
+
+msgctxt "AppWindow"
+msgid "Locate your city and servers for the map? Requests go to ipwho.is only with permission."
+msgstr "Определять ваш город и локации серверов для показа 3D-маршрутов? (запрос к ipwho.is только с вашего разрешения)"
+
+msgctxt "AppWindow"
+msgid "Allow"
+msgstr "Разрешить"
+
+msgctxt "AppWindow"
+msgid "You: "
+msgstr "Вы: "
+
+msgctxt "AppWindow"
+msgid "You: determined on connection"
+msgstr "Вы: определится при подключении"
+
+msgctxt "AppWindow"
+msgid "ROUTE AND MODE"
+msgstr "МАРШРУТ И РЕЖИМ"
+
+msgctxt "AppWindow"
+msgid "Network mode"
+msgstr "Режим работы"
+
+msgctxt "AppWindow"
+msgid "Default profile"
+msgstr "Профиль по умолчанию"
+
+msgctxt "AppWindow"
+msgid "live"
+msgstr "на лету"
+
+msgctxt "AppWindow"
+msgid "Speed test"
+msgstr "Тест скорости"
+
+msgctxt "AppWindow"
+msgid "Test all"
+msgstr "Проверить все"
+
+msgctxt "AppWindow"
+msgid "Stop"
+msgstr "Стоп"
+
+msgctxt "AppWindow"
+msgid "Windows system proxy"
+msgstr "Системный прокси Windows"
+
+msgctxt "AppWindow"
+msgid "BREWER-E service active · TUN without elevation"
+msgstr "Служба BREWER-E активна · TUN работает без перезапуска от администратора."
+
+msgctxt "AppWindow"
+msgid "All applications · administrator"
+msgstr "Трафик всех приложений · права администратора."
+
+msgctxt "AppWindow"
+msgid "Set up the Windows service or run as administrator for TUN."
+msgstr "Для TUN настройте службу Windows (1 раз) или запустите от имени администратора."
+
+msgctxt "AppWindow"
+msgid "Set up service + tray"
+msgstr "Настроить службу + трей"
+
+msgctxt "AppWindow"
+msgid "Run as administrator"
+msgstr "Запустить от администратора"
+
+msgctxt "AppWindow"
+msgid "+ Add first profile"
+msgstr "+ Добавить первый профиль"
+
+msgctxt "AppWindow"
+msgid "DEFAULT ROUTE AND LISTS"
+msgstr "ОСНОВНОЙ МАРШРУТ И СПИСКИ"
+
+msgctxt "AppWindow"
+msgid "Off · The selected default route applies without split routing"
+msgstr "Разделение выключено · используется основной маршрут"
+
+msgctxt "AppWindow"
+msgid "VPN by default · selected lists go direct"
+msgstr "Выбранные списки идут напрямую. Для остальных соединений действует основной профиль."
+
+msgctxt "AppWindow"
+msgid "Direct by default · selected lists use VPN"
+msgstr "Выбранные списки идут через VPN. Остальные соединения идут напрямую."
+
+msgctxt "AppWindow"
+msgid "Rules on"
+msgstr "Правила включены"
+
+msgctxt "AppWindow"
+msgid "Rules off"
+msgstr "Правила выключены"
+
+msgctxt "AppWindow"
+msgid "VPN by default"
+msgstr "По умолчанию VPN"
+
+msgctxt "AppWindow"
+msgid "Direct by default"
+msgstr "По умолчанию напрямую"
+
+msgctxt "AppWindow"
+msgid "All"
+msgstr "Все"
+
+msgctxt "AppWindow"
+msgid "Services"
+msgstr "Сервисы"
+
+msgctxt "AppWindow"
+msgid "Auto-download"
+msgstr "Автозагрузка"
+
+msgctxt "AppWindow"
+msgid "Active"
+msgstr "Активен"
+
+msgctxt "AppWindow"
+msgid "Ready"
+msgstr "Готов"
+
+msgctxt "AppWindow"
+msgid "Download + enable"
+msgstr "Скачать и вкл."
+
+msgctxt "AppWindow"
+msgid "Connection history"
+msgstr "Журнал маршрутизации соединений"
+
+msgctxt "AppWindow"
+msgid "Live domain, process, matched rule and outbound"
+msgstr "Показывает реальный домен, процесс, сработавшее правило и выбранный выход"
+
+msgctxt "AppWindow"
+msgid "Filter by domain, rule or process"
+msgstr "Фильтр (домен, правило, процесс)"
+
+msgctxt "AppWindow"
+msgid "DOMAIN / IP"
+msgstr "ДОМЕН / IP"
+
+msgctxt "AppWindow"
+msgid "PROCESS"
+msgstr "ПРОЦЕСС"
+
+msgctxt "AppWindow"
+msgid "RULE"
+msgstr "ПРАВИЛО"
+
+msgctxt "AppWindow"
+msgid "OUTBOUND"
+msgstr "ВЫХОД"
+
+msgctxt "AppWindow"
+msgid "TRAFFIC"
+msgstr "ТРАФИК"
+
+msgctxt "AppWindow"
+msgid "Waiting for connections…"
+msgstr "Ожидание сетевых соединений…"
+
+msgctxt "AppWindow"
+msgid "Connect to view live routes"
+msgstr "Подключитесь, чтобы видеть живую таблицу маршрутизации доменов."
+
+msgctxt "AppWindow"
+msgid "Servers"
+msgstr "Серверы"
+
+msgctxt "AppWindow"
+msgid "Filter profiles"
+msgstr "Фильтр профилей"
+
+msgctxt "AppWindow"
+msgid "Stop…"
+msgstr "Остановить"
+
+msgctxt "AppWindow"
+msgid "By speed"
+msgstr "По скорости"
+
+msgctxt "AppWindow"
+msgid "Best"
+msgstr "Лучший"
+
+msgctxt "AppWindow"
+msgid "No profiles yet"
+msgstr "Профилей пока нет"
+
+msgctxt "AppWindow"
+msgid "Use Add profile to paste a link or subscription."
+msgstr "Нажмите «+ Добавить профиль», чтобы вставить ключи (VLESS, VMess, Trojan, SS, Hysteria2, TUIC) или URL подписки."
+
+msgctxt "AppWindow"
+msgid "Test"
+msgstr "Тест"
+
+msgctxt "AppWindow"
+msgid "Pin"
+msgstr "Точка"
+
+msgctxt "AppWindow"
+msgid "Delete"
+msgstr "Удалить"
+
+msgctxt "AppWindow"
+msgid "Subscriptions"
+msgstr "Подписки"
+
+msgctxt "AppWindow"
+msgid "Refresh"
+msgstr "Обновить"
+
+msgctxt "AppWindow"
+msgid "Templates · added disabled"
+msgstr "Шаблоны · добавляются выключенными"
+
+msgctxt "AppWindow"
+msgid "Downloadable lists · MetaCubeX and custom URLs"
+msgstr "Загружаемые списки (MetaCubeX + свои URL)"
+
+msgctxt "AppWindow"
+msgid "Validated and compiled into .srs files"
+msgstr "Проверяются в Rust и компилируются в бинарный .srs для мгновенного старта"
+
+msgctxt "AppWindow"
+msgid "Refresh all"
+msgstr "Обновить все"
+
+msgctxt "AppWindow"
+msgid "Download"
+msgstr "Загрузить"
+
+msgctxt "AppWindow"
+msgid "+ Bypass"
+msgstr "+ В обход"
+
+msgctxt "AppWindow"
+msgid "Routing order"
+msgstr "Порядок групп маршрутизации"
+
+msgctxt "AppWindow"
+msgid "Changes apply automatically and may reconnect the tunnel"
+msgstr "Изменения активных правил могут переподключить VPN."
+
+msgctxt "AppWindow"
+msgid "First match wins. Other traffic follows the default route."
+msgstr "Применяется первая совпавшая группа; остальной трафик идёт по основному маршруту."
+
+msgctxt "AppWindow"
+msgid "No groups yet. Add a template or create a group."
+msgstr "Выберите шаблон или добавьте свою группу."
+
+msgctxt "AppWindow"
+msgid "Edit"
+msgstr "Изменить"
+
+msgctxt "AppWindow"
+msgid "Connection and Windows"
+msgstr "Подключение и Windows"
+
+msgctxt "AppWindow"
+msgid "Preferred local proxy port"
+msgstr "Предпочитаемый порт локального прокси"
+
+msgctxt "AppWindow"
+msgid "Bypass LAN"
+msgstr "Обход локальной сети (LAN)"
+
+msgctxt "AppWindow"
+msgid "Route private IP addresses directly"
+msgstr "Отправлять частные IP-адреса напрямую"
+
+msgctxt "AppWindow"
+msgid "Use 127.0.0.1 and the local port in proxy mode, then restore on disconnect"
+msgstr "Назначать 127.0.0.1:порт в режиме прокси и очищать при выходе"
+
+msgctxt "AppWindow"
+msgid "Start with Windows"
+msgstr "Автозапуск с Windows"
+
+msgctxt "AppWindow"
+msgid "Start minimized in the tray on sign-in"
+msgstr "Запускаться свёрнутым в трей при входе в систему"
+
+msgctxt "AppWindow"
+msgid "Connect on startup"
+msgstr "Подключаться при запуске"
+
+msgctxt "AppWindow"
+msgid "Start the tunnel automatically"
+msgstr "Автоматически поднимать туннель после старта BREWER-E"
+
+msgctxt "AppWindow"
+msgid "Kill switch (WFP, TUN)"
+msgstr "Kill-Switch (WFP, режим TUN)"
+
+msgctxt "AppWindow"
+msgid "Block traffic if the engine crashes"
+msgstr "Блокировать трафик при аварийном падении ядра (автоснятие при выходе)"
+
+msgctxt "AppWindow"
+msgid "Xray support (XHTTP)"
+msgstr "Поддержка Xray (XHTTP)"
+
+msgctxt "AppWindow"
+msgid "Xray installed"
+msgstr "Ядро Xray установлено"
+
+msgctxt "AppWindow"
+msgid "Downloaded on demand"
+msgstr "Загружается по запросу"
+
+msgctxt "AppWindow"
+msgid "3D routes and city on globe"
+msgstr "3D-маршруты и ваш город на глобусе"
+
+msgctxt "AppWindow"
+msgid "Locate you and servers using ipwho.is"
+msgstr "Определять вашу точку и серверы через ipwho.is для отображения дуг маршрутов"
+
+msgctxt "AppWindow"
+msgid "Save and apply"
+msgstr "Сохранить и применить"
+
+msgctxt "AppWindow"
+msgid "Save settings"
+msgstr "Сохранить настройки"
+
+msgctxt "AppWindow"
+msgid "Windows service (brewer-daemon)"
+msgstr "Служба Windows (brewer-daemon)"
+
+msgctxt "AppWindow"
+msgid "Running"
+msgstr "Работает"
+
+msgctxt "AppWindow"
+msgid "Inactive"
+msgstr "Не активна"
+
+msgctxt "AppWindow"
+msgid "Use TUN and WFP kill switch without repeated elevation"
+msgstr "Позволяет включать TUN и WFP Kill-Switch без UAC. Рекомендуемая автонастройка также включает автозапуск BREWER-E свёрнутым в трей в выключенном режиме. Доступ по Named Pipe ограничен вашим SID."
+
+msgctxt "AppWindow"
+msgid "Service only"
+msgstr "Только служба"
+
+msgctxt "AppWindow"
+msgid "Uninstall service"
+msgstr "Удалить службу"
+
+msgctxt "AppWindow"
+msgid "Encrypted backup"
+msgstr "Зашифрованная резервная копия"
+
+msgctxt "AppWindow"
+msgid "Portable .brewer file protected by Argon2 and ChaCha20-Poly1305"
+msgstr "Переносимый файл (.brewer) с шифрованием Argon2id + ChaCha20-Poly1305: профили, правила, списки и точки на карте."
+
+msgctxt "AppWindow"
+msgid "Password (at least 6 characters)"
+msgstr "Пароль для шифрования (от 6 символов)"
+
+msgctxt "AppWindow"
+msgid "Export .brewer"
+msgstr "Экспорт .brewer"
+
+msgctxt "AppWindow"
+msgid "Import .brewer"
+msgstr "Импорт .brewer"
+
+msgctxt "AppWindow"
+msgid "Engine log"
+msgstr "Журнал ядер"
+
+msgctxt "AppWindow"
+msgid "Refresh log"
+msgstr "Обновить журнал"
+
+msgctxt "AppWindow"
+msgid "No log entries yet."
+msgstr "Журнал пока пуст."
+
+msgctxt "AppWindow"
+msgid "Add profiles or subscription"
+msgstr "Добавить профили или подписку"
+
+msgctxt "AppWindow"
+msgid "Paste one link per line or a subscription URL"
+msgstr "Вставьте ссылки ключей (каждый с новой строки), URL подписки или JSON sing-box:"
+
+msgctxt "AppWindow"
+msgid "Cancel"
+msgstr "Отмена"
+
+msgctxt "AppWindow"
+msgid "Import"
+msgstr "Импортировать"
+
+msgctxt "AppWindow"
+msgid "Add custom URL list"
+msgstr "Добавить пользовательский URL-список"
+
+msgctxt "AppWindow"
+msgid "Supports sing-box JSON rule sets and plain text lists"
+msgstr "Поддерживаются rule-set JSON sing-box и обычные текстовые списки (Антизапрет, Antifilter, hosts, AdGuard)."
+
+msgctxt "AppWindow"
+msgid "Name"
+msgstr "Название"
+
+msgctxt "AppWindow"
+msgid "Example: Bypass"
+msgstr "Например: Антизапрет"
+
+msgctxt "AppWindow"
+msgid "List URL"
+msgstr "URL списка"
+
+msgctxt "AppWindow"
+msgid "Entry type"
+msgstr "Тип записей"
+
+msgctxt "AppWindow"
+msgid "Domains (geosite / text)"
+msgstr "Домены (geosite / текстовый список)"
+
+msgctxt "AppWindow"
+msgid "IP addresses and subnets (geoip / CIDR)"
+msgstr "IP-адреса и подсети (geoip / CIDR)"
+
+msgctxt "AppWindow"
+msgid "Download and add"
+msgstr "Загрузить и добавить"
+
+msgctxt "AppWindow"
+msgid "New group"
+msgstr "Новая группа"
+
+msgctxt "AppWindow"
+msgid "Edit group"
+msgstr "Редактировать группу"
+
+msgctxt "AppWindow"
+msgid "Group name"
+msgstr "Название группы"
+
+msgctxt "AppWindow"
+msgid "Domains (one per line)"
+msgstr "Домены (по одному в строке)"
+
+msgctxt "AppWindow"
+msgid "Processes / paths (TUN)"
+msgstr "Процессы / пути (TUN)"
+
+msgctxt "AppWindow"
+msgid "Downloaded lists"
+msgstr "Загруженные списки"
+
+msgctxt "AppWindow"
+msgid "Route traffic"
+msgstr "Куда направлять трафик"
+
+msgctxt "AppWindow"
+msgid "Via profile"
+msgstr "Через профиль"
+
+msgctxt "AppWindow"
+msgid "Direct (bypass)"
+msgstr "Напрямую (обход)"
+
+msgctxt "AppWindow"
+msgid "Block"
+msgstr "Блокировать"
+
+msgctxt "AppWindow"
+msgid "Profile"
+msgstr "Профиль"
+
+msgctxt "AppWindow"
+msgid "Save"
+msgstr "Сохранить"
+
+msgctxt "AppWindow"
+msgid "Map location · "
+msgstr "Точка на карте · "
+
+msgctxt "AppWindow"
+msgid "Locate by IP"
+msgstr "Определить по IP"
+
+msgctxt "AppWindow"
+msgid "Sends the public server IP to ipwho.is"
+msgstr "Отправит публичный IP сервера в ipwho.is"
+
+msgctxt "AppWindow"
+msgid "Label"
+msgstr "Подпись"
+
+msgctxt "AppWindow"
+msgid "Latitude (-90..90)"
+msgstr "Широта (-90..90)"
+
+msgctxt "AppWindow"
+msgid "Longitude (-180..180)"
+msgstr "Долгота (-180..180)"
+
+msgctxt "AppWindow"
+msgid "Remove pin"
+msgstr "Убрать точку"
+
+msgctxt "AppWindow"
+msgid "Set up BREWER-E service"
+msgstr "Автонастройка службы BREWER-E"
+
+msgctxt "AppWindow"
+msgid "Install the Windows background service (BrewerEDaemon) and enable tray startup?"
+msgstr "Установить фоновую службу Windows (BrewerEDaemon) и включить тихий старт BREWER-E в трее при запуске Windows?"
+
+msgctxt "AppWindow"
+msgid "• TUN and WFP kill switch without repeated elevation"
+msgstr "• Режим TUN и WFP Kill-Switch работают без повторных запросов UAC"
+
+msgctxt "AppWindow"
+msgid "• The client starts minimized when you sign in"
+msgstr "• При входе в Windows клиент запускается свёрнутым в трей в выключенном режиме (VPN выключен, пока вы не нажмёте «Подключиться»)"
+
+msgctxt "AppWindow"
+msgid "• Service pipe access restricted to your Windows SID"
+msgstr "• Доступ к Named Pipe службы ограничен только вашим Windows SID"
+
+msgctxt "AppWindow"
+msgid "Not now"
+msgstr "Не сейчас"
+
+msgctxt "AppWindow"
+msgid "Confirm and set up"
+msgstr "Подтвердить и настроить"
+
+msgctxt "AppWindow"
+msgid "Connected"
+msgstr "Подключено"
+
+msgctxt "AppWindow"
+msgid "Connecting"
+msgstr "Подключение"
+
+msgctxt "AppWindow"
+msgid "Disconnecting"
+msgstr "Отключение"
+
+msgctxt "AppWindow"
+msgid "Add a profile"
+msgstr "Добавьте профиль"
+
+msgctxt "AppWindow"
+msgid "Via VPN"
+msgstr "Через VPN"
+
+msgctxt "AppWindow"
+msgid "DOWNLOAD"
+msgstr "ЗАГРУЗКА"
+
+msgctxt "AppWindow"
+msgid "UPLOAD"
+msgstr "ОТДАЧА"
+
+msgctxt "AppWindow"
+msgid "Routing rules"
+msgstr "Правила маршрутизации"
+
+msgctxt "AppWindow"
+msgid "Configure →"
+msgstr "Настроить →"
+
+msgctxt "AppWindow"
+msgid "Hide details"
+msgstr "Скрыть подробности"
+
+msgctxt "AppWindow"
+msgid "Connection details"
+msgstr "Параметры подключения"
+
+
+msgctxt "AppWindow"
+msgid "← Connection"
+msgstr "← Подключение"
+
+msgctxt "AppWindow"
+msgid "Update service"
+msgstr "Обновить службу"

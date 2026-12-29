@@ -1,0 +1,178 @@
+import { Palette } from "theme.slint";
+
+export component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    in property <bool> small: false;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: btn-label.preferred-width + (small ? 22px : 30px);
+    preferred-width: self.min-width;
+    height: small ? 30px : 36px;
+    border-radius: 4px;
+    border-width: 1px;
+    opacity: enabled ? 1.0 : 0.45;
+    background: primary
+        ? (touch.has-hover && enabled ? Palette.accent-hover : Palette.accent)
+        : danger
+            ? (touch.has-hover && enabled ? #442b28 : Palette.danger-bg)
+            : (touch.has-hover && enabled ? Palette.surface-hover : #171717);
+    border-color: primary
+        ? Palette.accent
+        : danger
+            ? Palette.danger-border
+            : (touch.has-hover && enabled ? Palette.accent-border : Palette.line-bright);
+
+    HorizontalLayout {
+        padding-left: small ? 10px : 14px;
+        padding-right: small ? 10px : 14px;
+        alignment: center;
+        btn-label := Text {
+            text: root.label;
+            color: primary ? #0a1617 : (danger ? Palette.danger : Palette.text);
+            font-size: small ? 12px : 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ToggleSwitch inherits Rectangle {
+    in property <bool> checked: false;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    border-width: 1px;
+    opacity: enabled ? 1.0 : 0.45;
+    background: checked ? Palette.accent : #090909;
+    border-color: checked ? Palette.accent : #545454;
+
+    Rectangle {
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        y: 3px;
+        x: checked ? parent.width - self.width - 4px : 4px;
+        background: checked ? #172727 : #a4a4a4;
+        animate x { duration: 120ms; easing: ease-out; }
+    }
+
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.toggled(!root.checked); }
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Palette.surface;
+    border-color: Palette.line;
+    border-width: 1px;
+    border-radius: 4px;
+}
+
+export component Badge inherits Rectangle {
+    in property <string> text;
+    in property <bool> accent: false;
+    in property <bool> warn: false;
+    in property <bool> danger: false;
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: badge-label.preferred-width + 14px;
+    preferred-width: self.min-width;
+    height: 20px;
+    border-radius: 4px;
+    border-width: 1px;
+    background: accent ? Palette.accent-bg : (danger ? Palette.danger-bg : #171717);
+    border-color: accent ? Palette.accent-border : (danger ? Palette.danger-border : Palette.line-bright);
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        alignment: center;
+        badge-label := Text {
+            text: root.text;
+            color: accent ? Palette.accent : (warn ? Palette.warn : (danger ? Palette.danger : Palette.muted));
+            font-size: 10px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <string> badge: "";
+    in property <bool> current: false;
+    callback clicked();
+
+    height: 40px;
+    border-radius: 4px;
+    background: current ? Palette.accent-bg : (touch.has-hover ? #171717 : transparent);
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 2px;
+        height: parent.height;
+        background: current ? Palette.accent : transparent;
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text {
+            text: root.label;
+            color: current ? Palette.text : (touch.has-hover ? Palette.text : Palette.muted);
+            font-size: 12.5px;
+            font-weight: current ? 600 : 400;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.badge != "" : Rectangle {
+            horizontal-stretch: 0;
+            height: 18px;
+            min-width: 22px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: Palette.line;
+            background: #171717;
+            HorizontalLayout {
+                padding-left: 5px;
+                padding-right: 5px;
+                Text {
+                    text: root.badge;
+                    color: Palette.accent;
+                    font-size: 10px;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

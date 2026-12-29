@@ -1,0 +1,20 @@
+[package]
+name = "brewer-integration-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[test]]
+name = "integration"
+path = "integration.rs"
+
+[dev-dependencies]
+anyhow.workspace = true
+brewer-api = { path = "../crates/brewer-api" }
+brewer-core = { path = "../crates/brewer-core" }
+brewer-storage = { path = "../crates/brewer-storage" }
+reqwest.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true

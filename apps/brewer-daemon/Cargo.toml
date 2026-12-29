@@ -1,0 +1,21 @@
+[package]
+name = "brewer-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "BREWER-E privileged Windows network service"
+
+[dependencies]
+anyhow.workspace = true
+brewer-ipc = { path = "../../crates/brewer-ipc" }
+brewer-process = { path = "../../crates/brewer-process" }
+tokio.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+] }

@@ -1,0 +1,2077 @@
+import { ScrollView, LineEdit, TextEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Palette } from "theme.slint";
+import { ActionButton, ToggleSwitch, Card, Badge, NavItem } from "components.slint";
+
+export struct UiProfile {
+    id: string,
+    name: string,
+    protocol: string,
+    address: string,
+    requires-xray: bool,
+    active: bool,
+    location-label: string,
+    has-location: bool,
+    lat: float,
+    lon: float,
+    ping-text: string,
+    speed-text: string,
+    test-error: string,
+    testing: bool,
+}
+
+export struct UiSubscription {
+    id: string,
+    name: string,
+    count-text: string,
+}
+
+export struct UiDomainList {
+    id: string,
+    name: string,
+    description: string,
+    region: string,
+    role-label: string,
+    active: bool,
+    installed: bool,
+    compiled: bool,
+    custom: bool,
+    kind-label: string,
+    url: string,
+    selected-in-editor: bool,
+}
+
+export struct UiRule {
+    id: string,
+    name: string,
+    enabled: bool,
+    summary: string,
+    target-label: string,
+}
+
+export struct UiConnection {
+    host: string,
+    process: string,
+    rule: string,
+    outbound: string,
+    traffic: string,
+    active: bool,
+}
+
+export struct UiLog {
+    engine: string,
+    level: string,
+    message: string,
+}
+
+export struct UiActiveNode {
+    id: string,
+    name: string,
+    location-label: string,
+    has-location: bool,
+    lat: float,
+    lon: float,
+    dot-color: color,
+}
+
+export component AppWindow inherits Window {
+    title: "BREWER-E 0.12.0-rc.1";
+    icon: root.brand-logo;
+    min-width: 960px;
+    min-height: 640px;
+    preferred-width: 1060px;
+    preferred-height: 700px;
+    background: Palette.bg;
+
+    // App icon / brand
+    in property <image> brand-logo;
+    in property <image> globe-image;
+
+    // Navigation & modal state
+    in-out property <int> active-page: 0; // 0=overview, 1=inspector, 2=profiles, 3=rules, 4=settings
+    in-out property <int> modal: 0; // 0=none, 1=import, 2=custom-list, 3=rule-editor, 4=location-editor, 5=daemon-setup
+
+    // Notice & error banners
+    in-out property <string> notice-text: "";
+    in-out property <bool> notice-is-error: false;
+    in property <string> runtime-error: "";
+    in property <bool> busy: false;
+
+    // Connection / runtime status
+    in property <bool> disconnecting: false;
+    private property <string> phase-text: root.changing
+        ? (root.disconnecting ? @tr("Disconnecting") : @tr("Connecting"))
+        : (root.connected ? @tr("Connected") : @tr("Disconnected"));
+    in property <bool> connected: false;
+    in property <bool> changing: false;
+    in property <bool> elevated: false;
+    in property <bool> daemon-available: false;
+    in property <bool> daemon-binary-found: false;
+    in property <bool> using-daemon: false;
+    in property <bool> sing-box-installed: false;
+    in property <bool> xray-installed: false;
+    in property <bool> xray-running: false;
+    in property <bool> kill-switch-engaged: false;
+    in property <bool> can-connect: false;
+    in property <string> proxy-address: "127.0.0.1:2088";
+    in property <string> default-route-label: @tr("Direct");
+    in property <string> active-count-text: @tr("0 nodes");
+
+    // Globe origin & routes (opt-in with user consent)
+    in property <bool> origin-sharing-enabled: false;
+    in property <bool> has-origin: false;
+    in property <string> origin-label: "";
+    in property <float> origin-lat: 0.0;
+    in property <float> origin-lon: 0.0;
+    in property <string> route-summary-text: "";
+
+    // Live telemetry
+    in property <string> speed-down-text: @tr("0 B/s");
+    in property <string> speed-up-text: @tr("0 B/s");
+    in property <string> total-traffic-text: @tr("↓ 0 B · ↑ 0 B");
+    in property <int> active-connections-count: 0;
+    in property <[UiConnection]> connections: [];
+    in-out property <string> inspector-filter: "";
+
+    // Profiles & batch tests
+    in property <[UiProfile]> profiles: [];
+    in property <[UiSubscription]> subscriptions: [];
+    in property <[UiActiveNode]> active-nodes: [];
+    in property <[string]> selectable-profile-names: [@tr("Direct")];
+    in-out property <int> selected-default-index: 0;
+    in-out property <string> profile-filter: "";
+    in property <bool> batch-running: false;
+    in property <string> batch-status-text: "";
+
+    // Rules & downloadable lists + Main routing logic
+    in-out property <bool> routing-enabled: true;
+    in-out property <int> routing-mode: 0; // 0=whitelist, 1=blacklist
+    in-out property <int> list-region-filter: 0; // 0=all, 1=RU, 2=CN, 3=IR, 4=EU, 5=APP/custom
+    in property <[UiDomainList]> domain-lists: [];
+    in property <[UiDomainList]> main-screen-lists: [];
+    in property <string> selected-profile-speed-text: "";
+    in property <[UiRule]> rules: [];
+    in property <string> rules-count-text: "0";
+
+    // Settings state
+    in-out property <bool> mode-tun: false;
+    in-out property <string> draft-port: "2088";
+    in-out property <bool> draft-bypass-lan: true;
+    in-out property <bool> draft-system-proxy: false;
+    in-out property <bool> draft-autostart: false;
+    in-out property <bool> draft-auto-connect: false;
+    in-out property <bool> draft-kill-switch: false;
+    in-out property <bool> draft-xray-enabled: true;
+
+    // Backup & logs
+    in-out property <string> backup-passphrase: "";
+    in property <[UiLog]> logs: [];
+
+    // Modal form fields
+    in-out property <string> import-input: "";
+    in-out property <string> custom-list-name: "";
+    in-out property <string> custom-list-url: "";
+    in-out property <int> custom-list-kind: 0; // 0=domains, 1=ips
+
+    in-out property <string> edit-rule-id: "";
+    in-out property <string> edit-rule-name: "";
+    in-out property <string> edit-rule-domains: "";
+    in-out property <string> edit-rule-processes: "";
+    in-out property <int> edit-rule-action: 0; // 0=profile, 1=direct, 2=block
+    in-out property <int> edit-rule-profile-index: 0;
+
+    in-out property <string> edit-loc-profile-id: "";
+    in-out property <string> edit-loc-title: "";
+    in-out property <string> edit-loc-label: "";
+    in-out property <string> edit-loc-lat: "";
+    in-out property <string> edit-loc-lon: "";
+
+    // Callbacks into Rust
+    callback toggle-connection();
+    callback minimize-window();
+    callback minimize-to-tray();
+    callback set-mode(bool); // true = TUN
+    callback set-routing-logic(bool, int); // enabled, 0=whitelist/1=blacklist
+    callback toggle-active-list(string, bool);
+    callback filter-main-lists(int);
+    callback select-default-profile(int);
+    callback test-selected-profile();
+    callback sort-profiles-by-speed();
+    callback select-fastest-profile();
+    callback disarm-kill-switch();
+    callback install-daemon();
+    callback setup-daemon-autostart();
+    callback dismiss-daemon-prompt();
+    callback uninstall-daemon();
+    callback request-elevation();
+
+    callback globe-drag(float, float);
+    callback globe-reset();
+    callback globe-focus(float, float);
+    callback set-origin-sharing(bool);
+
+    callback submit-import(string);
+    callback filter-profiles(string);
+    callback test-profile(string);
+    callback test-all-profiles();
+    callback cancel-tests();
+    callback remove-profile(string);
+    callback open-location-editor(string);
+    callback locate-profile-ip();
+    callback save-location(bool); // true=save, false=clear
+    callback refresh-subscription(string);
+    callback remove-subscription(string);
+
+    callback download-domain-list(string);
+    callback refresh-all-lists();
+    callback add-list-to-bypass(string, string);
+    callback submit-custom-list();
+    callback remove-custom-list(string);
+
+    callback choose-language(string);
+    callback add-preset(string);
+    callback open-rule-editor(string); // empty = new
+    callback toggle-editor-list(int, bool);
+    callback submit-rule();
+    callback toggle-rule-enabled(string);
+    callback move-rule(int, int);
+    callback delete-rule(string);
+
+    callback filter-inspector(string);
+    callback save-settings();
+    callback export-backup();
+    callback import-backup();
+    callback refresh-logs();
+
+    in-out property <bool> expanded: false;
+    in property <bool> has-profile;
+    in property <string> location-title;
+    private property <bool> direct-default: !root.has-profile || (root.routing-enabled && root.routing-mode == 1);
+    changed active-page => { main-scroll.content-y = 0px; root.expanded = false; }
+
+    VerticalLayout {
+        Rectangle {
+            height: 66px;
+            background: Palette.bg;
+            HorizontalLayout {
+                padding-left: 26px; padding-right: 26px; spacing: 12px;
+                VerticalLayout { alignment: center; Image { source: root.brand-logo; width: 34px; height: 34px; image-fit: contain; } }
+                Text { text: "BREWER-E"; color: Palette.text; font-size: 18px; font-weight: 700; vertical-alignment: center; }
+                Rectangle { horizontal-stretch: 1; }
+                for tab[i] in [@tr("Connection"), @tr("Profiles"), @tr("Routes"), @tr("Inspector"), @tr("Settings")] : Rectangle {
+                    private property <int> page: i == 1 ? 2 : i == 2 ? 3 : i == 3 ? 1 : i;
+                    width: caption.preferred-width + 16px;
+                    caption := Text {
+                        text: tab; font-size: 14px; font-weight: 500;
+                        color: root.active-page == parent.page || nav-touch.has-hover ? Palette.text : Palette.muted;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                    Rectangle { y: parent.height - 3px; height: 2px; background: root.active-page == parent.page ? Palette.accent : transparent; }
+                    nav-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.active-page = parent.page; if parent.page == 4 { root.refresh-logs(); } }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout { alignment: center; horizontal-stretch: 0; ActionButton { label: @tr("To tray"); small: true; clicked => { root.minimize-to-tray(); } } }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Palette.line; }
+        }
+        VerticalLayout {
+            // Main content area (full window width dark surface)
+            Rectangle {
+                vertical-stretch: 1;
+                horizontal-stretch: 1;
+                background: Palette.bg;
+
+                main-scroll := ScrollView {
+                    width: parent.width;
+                    height: parent.height;
+                    horizontal-scrollbar-policy: always-off;
+
+                    VerticalLayout {
+                        width: max(main-scroll.visible-width, 1px);
+                        alignment: start;
+                        padding: 20px;
+                        spacing: 14px;
+
+                    // Page Header
+                    if root.active-page != 0 : HorizontalLayout {
+                        vertical-stretch: 0;
+                        alignment: space-between;
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            spacing: 4px;
+                            Text {
+                                text: root.active-page == 0 ? @tr("Connection")
+                                    : root.active-page == 1 ? @tr("Connection inspector")
+                                    : root.active-page == 2 ? @tr("Profiles and subscriptions")
+                                    : root.active-page == 3 ? @tr("Routes and lists")
+                                    : @tr("Settings and service");
+                                color: Palette.text;
+                                font-size: 24px;
+                                font-weight: 700;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: root.active-page == 0 ? @tr("Traffic and routes")
+                                    : root.active-page == 1 ? @tr("See the rule and outbound used for each connection")
+                                    : root.active-page == 2 ? @tr("Import, subscriptions, speed tests and map locations")
+                                    : root.active-page == 3 ? @tr("Application rules, MetaCubeX and custom lists")
+                                    : @tr("Network, startup, kill switch, service and backups");
+                                color: Palette.muted;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: end;
+                                if root.active-page == 2 : ActionButton {
+                                    label: @tr("+ Add profile");
+                                    primary: true;
+                                    enabled: !root.busy;
+                                    clicked => {
+                                        root.import-input = "";
+                                        root.modal = 1;
+                                    }
+                                }
+                                if root.active-page == 3 : HorizontalLayout {
+                                    spacing: 8px;
+                                    ActionButton {
+                                        label: @tr("+ Custom list");
+                                        enabled: !root.busy;
+                                        clicked => {
+                                            root.custom-list-name = "";
+                                            root.custom-list-url = "";
+                                            root.custom-list-kind = 0;
+                                            root.modal = 2;
+                                        }
+                                    }
+                                    ActionButton {
+                                        label: @tr("+ Add group");
+                                        primary: true;
+                                        enabled: !root.busy;
+                                        clicked => { root.open-rule-editor(""); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Banners (Kill-Switch / Notice / Runtime Error)
+                    if root.kill-switch-engaged : Rectangle {
+                        background: Palette.danger-bg;
+                        border-color: Palette.danger-border;
+                        border-width: 1px;
+                        border-radius: 6px;
+                        HorizontalLayout {
+                            padding: 10px;
+                            spacing: 12px;
+                            alignment: space-between;
+                            Text {
+                                text: @tr("KILL SWITCH ACTIVE · Traffic blocked after tunnel failure.");
+                                color: Palette.danger;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                wrap: word-wrap;
+                                horizontal-stretch: 1;
+                            }
+                            ActionButton {
+                                label: @tr("Unblock");
+                                danger: true;
+                                small: true;
+                                clicked => { root.disarm-kill-switch(); }
+                            }
+                        }
+                    }
+
+                    if root.notice-text != "" : Rectangle {
+                        background: root.notice-is-error ? Palette.danger-bg : Palette.accent-bg;
+                        border-color: root.notice-is-error ? Palette.danger-border : Palette.accent-border;
+                        border-width: 1px;
+                        border-radius: 6px;
+                        HorizontalLayout {
+                            padding: 10px;
+                            spacing: 10px;
+                            alignment: space-between;
+                            Text {
+                                text: root.notice-text;
+                                color: root.notice-is-error ? Palette.danger : Palette.accent;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            ActionButton {
+                                label: "×";
+                                small: true;
+                                clicked => { root.notice-text = ""; }
+                            }
+                        }
+                    }
+
+                    if root.runtime-error != "" && root.runtime-error != root.notice-text : Rectangle {
+                        background: Palette.danger-bg;
+                        border-color: Palette.danger-border;
+                        border-width: 1px;
+                        border-radius: 6px;
+                        HorizontalLayout {
+                            padding: 10px;
+                            Text {
+                                text: root.runtime-error;
+                                color: Palette.danger;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    // ============================================================
+                    // PAGE 0: OVERVIEW
+                    // ============================================================
+                    if root.active-page == 0 : VerticalLayout {
+                        spacing: 14px;
+
+                        if !root.expanded : VerticalLayout {
+                        spacing: 14px;
+                        Rectangle {
+                            height: max(270px, min(440px, root.height - 352px));
+                            clip: true;
+                            HorizontalLayout {
+                                padding-left: 20px; spacing: 18px;
+                                VerticalLayout {
+                                    alignment: center; spacing: 14px;
+                                    min-width: 0px; horizontal-stretch: 1;
+                                    HorizontalLayout {
+                                        alignment: start; spacing: 10px;
+                                        VerticalLayout { alignment: center; Rectangle { width: 9px; height: 9px; border-radius: 5px;
+                                            background: root.runtime-error != "" ? Palette.danger : root.changing ? Palette.accent : root.connected ? #63ce95 : Palette.dim; } }
+                                        Text { text: root.phase-text; font-size: 16px; color: Palette.text; }
+                                    }
+                                    Text {
+                                        text: root.has-profile ? (root.location-title != "" ? root.location-title : root.default-route-label)
+                                            : root.selectable-profile-names.length > 1 ? @tr("Direct") : @tr("Add a profile");
+                                        font-size: 42px; font-weight: 600; color: Palette.text;
+                                        overflow: elide; min-width: 0px;
+                                    }
+                                    Text {
+                                        text: (root.mode-tun ? "TUN" : @tr("Local proxy")) + "    /    " +
+                                            (root.location-title != "" ? root.default-route-label : root.daemon-available ? @tr("sing-box · service") : @tr("sing-box · local"));
+                                        color: Palette.muted; font-size: 14px; overflow: elide;
+                                    }
+                                    Rectangle { height: 4px; }
+                                    HorizontalLayout {
+                                        alignment: start; spacing: 12px;
+                                        ActionButton {
+                                            label: root.connected ? @tr("Disconnect") : root.changing ? root.phase-text + "…" : root.can-connect ? @tr("Connect") : root.selectable-profile-names.length > 1 ? @tr("Profiles") : @tr("+ Add profile");
+                                            primary: true; height: 44px;
+                                            enabled: !root.busy && !root.changing;
+                                            clicked => { if root.can-connect || root.connected { root.toggle-connection(); } else if root.selectable-profile-names.length > 1 { root.active-page = 2; } else { root.import-input = ""; root.modal = 1; } }
+                                        }
+                                        if root.selectable-profile-names.length > 1 : ComboBox {
+                                            width: 208px; height: 44px;
+                                            model: root.selectable-profile-names;
+                                            current-index <=> root.selected-default-index;
+                                            enabled: !root.busy && !root.changing;
+                                            selected(_) => { root.select-default-profile(root.selected-default-index); }
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    width: min(root.width * 0.45, parent.height * 1.35);
+                                    Image {
+                                        source: root.globe-image; width: parent.height; height: self.width;
+                                        x: (parent.width - self.width)/2; image-fit: contain;
+                                    }
+                                        hero-touch := TouchArea {
+                                            property <length> last-x;
+                                            property <length> last-y;
+                                            mouse-cursor: grab;
+                                            double-clicked => { root.globe-reset(); }
+                                            pointer-event(ev) => {
+                                                if (ev.kind == PointerEventKind.down) {
+                                                    self.last-x = self.mouse-x;
+                                                    self.last-y = self.mouse-y;
+                                                } else if (ev.kind == PointerEventKind.move && self.pressed) {
+                                                    root.globe-drag((self.mouse-x - self.last-x) / 1px, (self.mouse-y - self.last-y) / 1px);
+                                                    self.last-x = self.mouse-x;
+                                                    self.last-y = self.mouse-y;
+                                                }
+                                            }
+                                        }
+
+                                }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Palette.line; }
+                        HorizontalLayout {
+                            padding: 18px; spacing: 18px;
+                            for metric in [
+                                {caption: @tr("DEFAULT ROUTE"), value: root.direct-default ? @tr("Direct") : @tr("Via VPN")},
+                                {caption: @tr("DOWNLOAD"), value: root.connected ? root.speed-down-text : "—"},
+                                {caption: @tr("UPLOAD"), value: root.connected ? root.speed-up-text : "—"},
+                                {caption: @tr("CONNECTIONS"), value: root.connected ? root.active-connections-count + "" : "—"}
+                            ] : VerticalLayout {
+                                spacing: 8px; horizontal-stretch: 1;
+                                Text { text: metric.caption; color: Palette.muted; font-size: 11px; letter-spacing: 0.8px; }
+                                Text { text: metric.value; color: Palette.text; font-size: 19px; font-weight: 500; }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Palette.line; }
+                        HorizontalLayout {
+                            padding-left: 18px; padding-right: 18px; spacing: 12px;
+                            Text { horizontal-stretch: 1; text: @tr("Routing rules") + "    ·    " + (root.routing-enabled ? root.rules-count-text : @tr("Rules off")); color: Palette.text; vertical-alignment: center; font-size: 15px; }
+                            ActionButton { width: 148px; label: @tr("Configure →"); clicked => { root.active-page = 3; } }
+                        }
+                        Rectangle { height: 1px; background: Palette.line; }
+                        }
+                        HorizontalLayout {
+                            padding-left: 18px; padding-right: 18px; spacing: 12px;
+                            Text { horizontal-stretch: 1; text: "SKYFALL    /    0.12.0-rc.1"; font-size: 11px; letter-spacing: 1px; color: Palette.muted; vertical-alignment: center; }
+                            ActionButton { width: 195px; small: true; label: root.expanded ? @tr("← Connection") : @tr("Connection details"); clicked => { root.expanded = !root.expanded; main-scroll.content-y = 0px; } }
+                        }
+                        // Expanded geography, network mode and diagnostics
+                        if root.expanded : HorizontalLayout {
+                            spacing: 12px;
+
+                            // Globe Card
+                            Card {
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                min-height: 450px;
+                                VerticalLayout {
+                                    // Header
+                                    HorizontalLayout {
+                                        padding: 12px;
+                                        spacing: 10px;
+                                        alignment: space-between;
+                                        HorizontalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            spacing: 10px;
+                                            Text {
+                                                text: @tr("NETWORK · 3D ROUTES");
+                                                color: Palette.muted;
+                                                font-size: 11px;
+                                                font-weight: 700;
+                                                letter-spacing: 0.8px;
+                                                vertical-alignment: center;
+                                            }
+                                            if root.route-summary-text != "" : Text {
+                                                text: root.route-summary-text;
+                                                color: Palette.accent;
+                                                font-size: 11.5px;
+                                                font-weight: 600;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                                horizontal-stretch: 1;
+                                            }
+                                        }
+                                        HorizontalLayout {
+                                            horizontal-stretch: 0;
+                                            spacing: 8px;
+                                            VerticalLayout {
+                                                alignment: center;
+                                                Badge { text: root.active-count-text; accent: root.connected; }
+                                            }
+                                            if root.origin-sharing-enabled : ActionButton {
+                                                label: @tr("Hide location");
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.set-origin-sharing(false); }
+                                            }
+                                        }
+                                    }
+                                    Rectangle { height: 1px; background: Palette.line; }
+
+                                    // Globe Canvas (clean, zero clutter buttons; drag to rotate, double-click to reset)
+                                    Rectangle {
+                                        vertical-stretch: 1;
+                                        background: Palette.bg;
+                                        clip: true;
+
+                                        Image {
+                                            source: root.globe-image;
+                                            width: min(parent.width - 12px, parent.height - 12px);
+                                            height: self.width;
+                                            x: (parent.width - self.width) / 2;
+                                            y: (parent.height - self.height) / 2;
+                                            image-fit: contain;
+                                        }
+
+                                        globe-touch := TouchArea {
+                                            property <length> last-x;
+                                            property <length> last-y;
+                                            mouse-cursor: grab;
+                                            double-clicked => { root.globe-reset(); }
+                                            pointer-event(ev) => {
+                                                if (ev.kind == PointerEventKind.down) {
+                                                    self.last-x = self.mouse-x;
+                                                    self.last-y = self.mouse-y;
+                                                } else if (ev.kind == PointerEventKind.move && self.pressed) {
+                                                    root.globe-drag((self.mouse-x - self.last-x) / 1px, (self.mouse-y - self.last-y) / 1px);
+                                                    self.last-x = self.mouse-x;
+                                                    self.last-y = self.mouse-y;
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle { height: 1px; background: Palette.line; }
+
+                                    // Opt-in consent bar (when user hasn't enabled origin/route auto-detection)
+                                    if !root.origin-sharing-enabled : HorizontalLayout {
+                                        padding: 10px;
+                                        spacing: 10px;
+                                        alignment: space-between;
+                                        Text {
+                                            text: @tr("Locate your city and servers for the map? Requests go to ipwho.is only with permission.");
+                                            color: Palette.muted;
+                                            font-size: 11.5px;
+                                            wrap: word-wrap;
+                                            vertical-alignment: center;
+                                            horizontal-stretch: 1;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 0;
+                                            ActionButton {
+                                                label: @tr("Allow");
+                                                primary: true;
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.set-origin-sharing(true); }
+                                            }
+                                        }
+                                    }
+
+                                    // Origin + Route Nodes bar (when enabled or active nodes present)
+                                    if root.origin-sharing-enabled || root.active-nodes.length > 0 : Rectangle {
+                                        height: 48px;
+                                        clip: true;
+                                        HorizontalLayout {
+                                            padding: 10px;
+                                            spacing: 8px;
+                                            alignment: start;
+
+                                        if root.origin-sharing-enabled : Rectangle {
+                                            horizontal-stretch: 0;
+                                            height: 28px;
+                                            border-radius: 6px;
+                                            border-width: 1px;
+                                            border-color: #6b5a32;
+                                            background: #1b170e;
+                                            HorizontalLayout {
+                                                padding-left: 8px;
+                                                padding-right: 10px;
+                                                spacing: 6px;
+                                                Rectangle { width: 7px; height: 7px; y: 10px; border-radius: 3.5px; background: #ffd476; }
+                                                Text {
+                                                    text: root.has-origin ? @tr("You: ") + root.origin-label : @tr("You: determined on connection");
+                                                    color: #ffe8b3;
+                                                    font-size: 11.5px;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                            TouchArea {
+                                                enabled: root.has-origin;
+                                                mouse-cursor: root.has-origin ? pointer : default;
+                                                clicked => {
+                                                    if (root.has-origin) {
+                                                        root.globe-focus(root.origin-lat, root.origin-lon);
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        if root.origin-sharing-enabled && root.active-nodes.length > 0 : Text {
+                                            text: "→";
+                                            color: Palette.dim;
+                                            font-size: 13px;
+                                            vertical-alignment: center;
+                                        }
+
+                                        for node in root.active-nodes : Rectangle {
+                                            horizontal-stretch: 0;
+                                            height: 28px;
+                                            border-radius: 6px;
+                                            border-width: 1px;
+                                            border-color: Palette.line-bright;
+                                            background: Palette.surface-deep;
+                                            HorizontalLayout {
+                                                padding-left: 8px;
+                                                padding-right: 10px;
+                                                spacing: 6px;
+                                                Rectangle { width: 7px; height: 7px; y: 10px; border-radius: 3.5px; background: node.dot-color; }
+                                                Text {
+                                                    text: node.has-location ? node.name + " · " + node.location-label : node.name;
+                                                    color: Palette.text;
+                                                    font-size: 11.5px;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => {
+                                                    if (node.has-location) {
+                                                        root.globe-focus(node.lat, node.lon);
+                                                    } else {
+                                                        root.open-location-editor(node.id);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Control Card (Right)
+                            Card {
+                                width: 310px;
+                                horizontal-stretch: 0;
+                                VerticalLayout {
+                                    HorizontalLayout {
+                                        padding: 12px;
+                                        Text { text: @tr("ROUTE AND MODE"); color: Palette.muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+                                    }
+                                    Rectangle { height: 1px; background: Palette.line; }
+
+                                    VerticalLayout {
+                                        padding: 14px;
+                                        spacing: 14px;
+
+                                        // Mode selector
+                                        VerticalLayout {
+                                            spacing: 6px;
+                                            Text { text: @tr("Network mode"); color: Palette.text; font-size: 12px; font-weight: 600; }
+                                            Rectangle {
+                                                height: 36px;
+                                                background: Palette.surface-deep;
+                                                border-color: Palette.line;
+                                                border-width: 1px;
+                                                border-radius: 7px;
+                                                HorizontalLayout {
+                                                    padding: 3px;
+                                                    spacing: 4px;
+                                                    Rectangle {
+                                                        horizontal-stretch: 1.4;
+                                                        border-radius: 5px;
+                                                        background: !root.mode-tun ? Palette.accent-bg : transparent;
+                                                        border-color: !root.mode-tun ? Palette.accent-border : transparent;
+                                                        border-width: 1px;
+                                                        Text {
+                                                            text: @tr("Local proxy");
+                                                            color: !root.mode-tun ? Palette.accent : Palette.muted;
+                                                            font-size: 12px;
+                                                            font-weight: 600;
+                                                            horizontal-alignment: center;
+                                                            vertical-alignment: center;
+                                                        }
+                                                        TouchArea {
+                                                            enabled: !root.busy;
+                                                            mouse-cursor: pointer;
+                                                            clicked => { root.set-mode(false); }
+                                                        }
+                                                    }
+                                                    Rectangle {
+                                                        horizontal-stretch: 1;
+                                                        border-radius: 5px;
+                                                        background: root.mode-tun ? Palette.accent-bg : transparent;
+                                                        border-color: root.mode-tun ? Palette.accent-border : transparent;
+                                                        border-width: 1px;
+                                                        Text {
+                                                            text: "TUN";
+                                                            color: root.mode-tun ? Palette.accent : Palette.muted;
+                                                            font-size: 12px;
+                                                            font-weight: 600;
+                                                            horizontal-alignment: center;
+                                                            vertical-alignment: center;
+                                                        }
+                                                        TouchArea {
+                                                            enabled: !root.busy;
+                                                            mouse-cursor: pointer;
+                                                            clicked => { root.set-mode(true); }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Hot-switch default profile + quick speed test
+                                        VerticalLayout {
+                                            spacing: 6px;
+                                            HorizontalLayout {
+                                                alignment: space-between;
+                                                Text { text: @tr("Default profile"); color: Palette.text; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                                                if root.connected : Badge { text: @tr("live"); accent: true; }
+                                            }
+                                            ComboBox {
+                                                model: root.selectable-profile-names;
+                                                current-index <=> root.selected-default-index;
+                                                enabled: !root.busy && !root.changing;
+                                                selected(_) => { root.select-default-profile(root.selected-default-index); }
+                                            }
+                                            if root.selected-profile-speed-text != "" : Text {
+                                                text: root.selected-profile-speed-text;
+                                                color: Palette.accent;
+                                                font-size: 11px;
+                                                font-weight: 600;
+                                            }
+                                            HorizontalLayout {
+                                                spacing: 6px;
+                                                ActionButton {
+                                                    label: @tr("Speed test");
+                                                    small: true;
+                                                    enabled: !root.busy && !root.batch-running && root.selected-default-index > 0;
+                                                    clicked => { root.test-selected-profile(); }
+                                                }
+                                                if !root.batch-running : ActionButton {
+                                                    label: @tr("Test all");
+                                                    small: true;
+                                                    enabled: !root.busy && root.profiles.length > 0;
+                                                    clicked => { root.test-all-profiles(); }
+                                                }
+                                                if root.batch-running : ActionButton {
+                                                    label: @tr("Stop");
+                                                    danger: true;
+                                                    small: true;
+                                                    clicked => { root.cancel-tests(); }
+                                                }
+                                            }
+                                            if root.batch-status-text != "" : Text {
+                                                text: root.batch-status-text;
+                                                color: Palette.accent;
+                                                font-size: 11px;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+
+                                        // Proxy / TUN status info
+                                        if !root.mode-tun : VerticalLayout {
+                                            spacing: 8px;
+                                            Text {
+                                                text: "SOCKS / HTTP: " + root.proxy-address;
+                                                color: Palette.muted;
+                                                font-size: 11.5px;
+                                            }
+                                            HorizontalLayout {
+                                                alignment: space-between;
+                                                spacing: 8px;
+                                                Text { text: @tr("Windows system proxy"); color: Palette.text; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1; }
+                                                ToggleSwitch {
+                                                    checked: root.draft-system-proxy;
+                                                    enabled: !root.busy;
+                                                    toggled(v) => {
+                                                        root.draft-system-proxy = v;
+                                                        root.save-settings();
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        if root.mode-tun : VerticalLayout {
+                                            spacing: 8px;
+                                            Text {
+                                                text: root.daemon-available
+                                                    ? @tr("BREWER-E service active · TUN without elevation")
+                                                    : (root.elevated
+                                                        ? @tr("All applications · administrator")
+                                                        : @tr("Set up the Windows service or run as administrator for TUN."));
+                                                color: Palette.muted;
+                                                font-size: 11.5px;
+                                                wrap: word-wrap;
+                                            }
+                                            if !root.daemon-available && root.daemon-binary-found : ActionButton {
+                                                label: @tr("Set up service + tray");
+                                                primary: true;
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.modal = 5; }
+                                            }
+                                            if !root.daemon-available && !root.elevated : ActionButton {
+                                                label: @tr("Run as administrator");
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.request-elevation(); }
+                                            }
+                                        }
+
+                                        Rectangle { vertical-stretch: 1; }
+
+                                        if root.profiles.length == 0 : ActionButton {
+                                            label: @tr("+ Add first profile");
+                                            primary: true;
+                                            clicked => {
+                                                root.import-input = "";
+                                                root.modal = 1;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                    }
+
+                    // PAGE 1: LIVE CONNECTION INSPECTOR
+                    // ============================================================
+                    if root.active-page == 1 : Card {
+                        VerticalLayout {
+                            Text { text: root.total-traffic-text; color: Palette.muted; horizontal-alignment: center; height: 28px; vertical-alignment: center; }
+                            HorizontalLayout {
+                                padding: 14px;
+                                spacing: 12px;
+                                alignment: space-between;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                    spacing: 2px;
+                                    Text { text: @tr("Connection history"); color: Palette.text; font-size: 15px; font-weight: 600; }
+                                    Text { text: @tr("Live domain, process, matched rule and outbound"); color: Palette.muted; font-size: 11.5px; wrap: word-wrap; }
+                                }
+                                LineEdit {
+                                    horizontal-stretch: 0;
+                                    width: 240px;
+                                    placeholder-text: @tr("Filter by domain, rule or process");
+                                    text <=> root.inspector-filter;
+                                    edited(t) => { root.filter-inspector(t); }
+                                }
+                            }
+                            Rectangle { height: 1px; background: Palette.line; }
+
+                            // Table header
+                            HorizontalLayout {
+                                padding-left: 14px; padding-right: 14px; padding-top: 8px; padding-bottom: 8px;
+                                spacing: 10px;
+                                Text { text: @tr("DOMAIN / IP"); color: Palette.dim; font-size: 10px; font-weight: 700; horizontal-stretch: 2.2; }
+                                Text { text: @tr("PROCESS"); color: Palette.dim; font-size: 10px; font-weight: 700; horizontal-stretch: 1.0; }
+                                Text { text: @tr("RULE"); color: Palette.dim; font-size: 10px; font-weight: 700; horizontal-stretch: 1.5; }
+                                Text { text: @tr("OUTBOUND"); color: Palette.dim; font-size: 10px; font-weight: 700; horizontal-stretch: 1.1; }
+                                Text { text: @tr("TRAFFIC"); color: Palette.dim; font-size: 10px; font-weight: 700; horizontal-stretch: 0.9; horizontal-alignment: right; }
+                            }
+
+                            if root.connections.length == 0 : Rectangle {
+                                height: 140px;
+                                Text {
+                                    text: root.connected ? @tr("Waiting for connections…") : @tr("Connect to view live routes");
+                                    color: Palette.muted;
+                                    font-size: 13px;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            for conn in root.connections : Rectangle {
+                                height: 34px;
+                                Rectangle { y: 0; width: parent.width; height: 1px; background: Palette.line; }
+                                HorizontalLayout {
+                                    padding-left: 14px; padding-right: 14px;
+                                    spacing: 10px;
+                                    HorizontalLayout {
+                                        horizontal-stretch: 2.2;
+                                        spacing: 6px;
+                                        Rectangle {
+                                            width: 6px; height: 6px; y: 14px; border-radius: 3px;
+                                            background: conn.active ? Palette.accent : Palette.dim;
+                                        }
+                                        Text { text: conn.host; color: Palette.text; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                                    }
+                                    Text { text: conn.process; color: Palette.muted; font-size: 11.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1.0; }
+                                    Text { text: conn.rule; color: Palette.muted; font-size: 11.5px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1.5; }
+                                    Text {
+                                        text: conn.outbound;
+                                        color: conn.outbound == @tr("Direct") ? Palette.warn : Palette.accent;
+                                        font-size: 11.5px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                        horizontal-stretch: 1.1;
+                                    }
+                                    Text { text: conn.traffic; color: Palette.muted; font-size: 11px; vertical-alignment: center; horizontal-alignment: right; horizontal-stretch: 0.9; }
+                                }
+                            }
+                        }
+                    }
+
+                    // ============================================================
+                    // PAGE 2: PROFILES & SUBSCRIPTIONS
+                    // ============================================================
+                    if root.active-page == 2 : VerticalLayout {
+                        spacing: 14px;
+
+                        Card {
+                            VerticalLayout {
+                                HorizontalLayout {
+                                    padding: 14px;
+                                    spacing: 12px;
+                                    alignment: space-between;
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        Text { text: @tr("Servers"); color: Palette.text; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+                                        Badge { text: "\{root.profiles.length}"; }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        LineEdit {
+                                            width: 190px;
+                                            placeholder-text: @tr("Filter profiles");
+                                            text <=> root.profile-filter;
+                                            edited(t) => { root.filter-profiles(t); }
+                                        }
+                                        if !root.batch-running : ActionButton {
+                                            label: @tr("Test all");
+                                            small: true;
+                                            enabled: !root.busy && root.profiles.length > 0;
+                                            clicked => { root.test-all-profiles(); }
+                                        }
+                                        if root.batch-running : ActionButton {
+                                            label: @tr("Stop…");
+                                            danger: true;
+                                            small: true;
+                                            clicked => { root.cancel-tests(); }
+                                        }
+                                        ActionButton {
+                                            label: @tr("By speed");
+                                            small: true;
+                                            enabled: !root.busy && !root.batch-running && root.profiles.length > 1;
+                                            clicked => { root.sort-profiles-by-speed(); }
+                                        }
+                                        ActionButton {
+                                            label: @tr("Best");
+                                            primary: true;
+                                            small: true;
+                                            enabled: !root.busy && !root.batch-running && root.profiles.length > 0;
+                                            clicked => { root.select-fastest-profile(); }
+                                        }
+                                    }
+                                }
+
+                                if root.batch-status-text != "" : HorizontalLayout {
+                                    padding-left: 14px; padding-right: 14px; padding-bottom: 10px;
+                                    Text { text: root.batch-status-text; color: Palette.accent; font-size: 12px; }
+                                }
+
+                                if root.profiles.length == 0 : Rectangle {
+                                    height: 150px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 8px;
+                                        Text { text: @tr("No profiles yet"); color: Palette.text; font-size: 15px; font-weight: 600; horizontal-alignment: center; }
+                                        Text { text: @tr("Use Add profile to paste a link or subscription."); color: Palette.muted; font-size: 12px; horizontal-alignment: center; }
+                                    }
+                                }
+
+                                for p in root.profiles : Rectangle {
+                                    Rectangle { y: 0; width: parent.width; height: 1px; background: Palette.line; }
+                                    HorizontalLayout {
+                                        padding: 12px;
+                                        spacing: 12px;
+                                        alignment: space-between;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 3px;
+                                            HorizontalLayout {
+                                                spacing: 6px;
+                                                Text { text: p.name; color: Palette.text; font-size: 13px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                                                if p.active : Badge { text: @tr("Active"); accent: true; }
+                                                if p.requires-xray : Badge { text: "Xray"; }
+                                            }
+                                            Text {
+                                                text: p.protocol + " · " + p.address + (p.has-location ? " · " + p.location-label : "");
+                                                color: Palette.muted;
+                                                font-size: 11.5px;
+                                                overflow: elide;
+                                            }
+                                        }
+
+                                        if p.test-error != "" : Text {
+                                            text: p.test-error;
+                                            color: Palette.danger;
+                                            font-size: 11px;
+                                            max-width: 210px;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+                                        if p.test-error == "" && p.ping-text != "" : HorizontalLayout {
+                                            spacing: 10px;
+                                            Text { text: p.ping-text; color: Palette.accent; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                                            Text { text: p.speed-text; color: Palette.accent; font-size: 12px; vertical-alignment: center; }
+                                        }
+
+                                        HorizontalLayout {
+                                            spacing: 6px;
+                                            ActionButton {
+                                                label: p.testing ? "…" : @tr("Test");
+                                                small: true;
+                                                enabled: !root.busy && !root.batch-running && !p.testing;
+                                                clicked => { root.test-profile(p.id); }
+                                            }
+                                            ActionButton {
+                                                label: @tr("Pin");
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.open-location-editor(p.id); }
+                                            }
+                                            ActionButton {
+                                                label: @tr("Delete");
+                                                danger: true;
+                                                small: true;
+                                                enabled: !root.busy && !root.connected;
+                                                clicked => { root.remove-profile(p.id); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.subscriptions.length > 0 : Card {
+                            VerticalLayout {
+                                HorizontalLayout {
+                                    padding: 14px;
+                                    Text { text: @tr("Subscriptions"); color: Palette.text; font-size: 15px; font-weight: 600; }
+                                }
+                                for sub in root.subscriptions : Rectangle {
+                                    Rectangle { y: 0; width: parent.width; height: 1px; background: Palette.line; }
+                                    HorizontalLayout {
+                                        padding: 12px;
+                                        alignment: space-between;
+                                        VerticalLayout {
+                                            spacing: 2px;
+                                            Text { text: sub.name; color: Palette.text; font-size: 13px; font-weight: 600; }
+                                            Text { text: sub.count-text; color: Palette.muted; font-size: 11.5px; }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 6px;
+                                            ActionButton {
+                                                label: @tr("Refresh");
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.refresh-subscription(sub.id); }
+                                            }
+                                            ActionButton {
+                                                label: @tr("Delete");
+                                                danger: true;
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.remove-subscription(sub.id); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ============================================================
+                    // PAGE 3: RULES & DOWNLOADABLE LISTS
+                    // ============================================================
+                    if root.active-page == 3 : VerticalLayout {
+                        spacing: 14px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { horizontal-stretch: 1; text: @tr("Templates · added disabled"); color: Palette.muted; vertical-alignment: center; }
+                            ActionButton { label: "+ Steam"; enabled: !root.busy; clicked => { root.add-preset("steam"); } }
+                            ActionButton { label: "+ Epic Games"; enabled: !root.busy; clicked => { root.add-preset("epic"); } }
+                            ActionButton { label: "+ Deluge"; enabled: !root.busy; clicked => { root.add-preset("deluge"); } }
+                        }
+                        // Route Groups
+                        Card {
+                            VerticalLayout {
+                                HorizontalLayout {
+                                    padding: 14px;
+                                    alignment: space-between;
+                                    VerticalLayout {
+                                        spacing: 2px;
+                                        Text { text: @tr("Routing order"); color: Palette.text; font-size: 15px; font-weight: 600; }
+                                        Text {
+                                            text: root.connected
+                                                ? @tr("Changes apply automatically and may reconnect the tunnel")
+                                                : @tr("First match wins. Other traffic follows the default route.");
+                                            color: Palette.muted;
+                                            font-size: 11.5px;
+                                        }
+                                    }
+                                }
+
+                                if root.rules.length == 0 : Rectangle {
+                                    height: 110px;
+                                    Text {
+                                        text: @tr("No groups yet. Add a template or create a group.");
+                                        color: Palette.muted;
+                                        font-size: 12.5px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                for rule[idx] in root.rules : Rectangle {
+                                    Rectangle { y: 0; width: parent.width; height: 1px; background: Palette.line; }
+                                    HorizontalLayout {
+                                        padding: 12px;
+                                        spacing: 12px;
+                                        alignment: space-between;
+                                        ToggleSwitch {
+                                            checked: rule.enabled;
+                                            enabled: !root.busy;
+                                            y: 6px;
+                                            toggled(_) => { root.toggle-rule-enabled(rule.id); }
+                                        }
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 3px;
+                                            Text { text: rule.name; color: Palette.text; font-size: 13px; font-weight: 600; }
+                                            Text {
+                                                text: rule.summary + "  ›  " + rule.target-label;
+                                                color: Palette.muted;
+                                                font-size: 11.5px;
+                                                overflow: elide;
+                                            }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 5px;
+                                            ActionButton { label: "↑"; small: true; enabled: !root.busy && idx > 0; clicked => { root.move-rule(idx, -1); } }
+                                            ActionButton { label: "↓"; small: true; enabled: !root.busy && idx + 1 < root.rules.length; clicked => { root.move-rule(idx, 1); } }
+                                            ActionButton { label: @tr("Edit"); small: true; enabled: !root.busy; clicked => { root.open-rule-editor(rule.id); } }
+                                            ActionButton { label: "×"; danger: true; small: true; enabled: !root.busy; clicked => { root.delete-rule(rule.id); } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        // Main Screen: Routing Logic ON/OFF + Whitelist/Blacklist + Quick List Activation
+                        Card {
+                            VerticalLayout {
+                                HorizontalLayout {
+                                    padding: 12px;
+                                    spacing: 12px;
+                                    alignment: space-between;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        min-width: 0px;
+                                        spacing: 2px;
+                                        Text { text: @tr("DEFAULT ROUTE AND LISTS"); color: Palette.muted; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; }
+                                        Text {
+                                            text: !root.routing-enabled
+                                                ? @tr("Off · The selected default route applies without split routing")
+                                                : (root.routing-mode == 0
+                                                    ? @tr("VPN by default · selected lists go direct")
+                                                    : @tr("Direct by default · selected lists use VPN"));
+                                            color: Palette.muted;
+                                            font-size: 11.5px;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                    HorizontalLayout {
+                                        horizontal-stretch: 0;
+                                        spacing: 10px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Text {
+                                                text: root.routing-enabled ? @tr("Rules on") : @tr("Rules off");
+                                                color: root.routing-enabled ? Palette.accent : Palette.muted;
+                                                font-size: 11.5px;
+                                                font-weight: 600;
+                                            }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            ToggleSwitch {
+                                                checked: root.routing-enabled;
+                                                enabled: !root.busy;
+                                                toggled(v) => { root.set-routing-logic(v, root.routing-mode); }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if root.routing-enabled : VerticalLayout {
+                                    Rectangle { height: 1px; background: Palette.line; }
+
+                                    VerticalLayout {
+                                        padding: 12px;
+                                        spacing: 8px;
+
+                                        // Whitelist / Blacklist mode switcher
+                                        Rectangle {
+                                            horizontal-stretch: 0;
+                                            width: 420px;
+                                            height: 34px;
+                                            background: Palette.surface-deep;
+                                            border-color: Palette.line;
+                                            border-width: 1px;
+                                            border-radius: 7px;
+                                            HorizontalLayout {
+                                                padding: 3px;
+                                                spacing: 4px;
+                                                Rectangle {
+                                                    horizontal-stretch: 1;
+                                                    border-radius: 5px;
+                                                    background: root.routing-mode == 0 ? Palette.accent-bg : transparent;
+                                                    border-color: root.routing-mode == 0 ? Palette.accent-border : transparent;
+                                                    border-width: 1px;
+                                                    Text {
+                                                        text: @tr("VPN by default");
+                                                        color: root.routing-mode == 0 ? Palette.accent : Palette.muted;
+                                                        font-size: 12px;
+                                                        font-weight: 600;
+                                                        horizontal-alignment: center;
+                                                        vertical-alignment: center;
+                                                    }
+                                                    TouchArea {
+                                                        enabled: !root.busy;
+                                                        mouse-cursor: pointer;
+                                                        clicked => { root.set-routing-logic(true, 0); }
+                                                    }
+                                                }
+                                                Rectangle {
+                                                    horizontal-stretch: 1;
+                                                    border-radius: 5px;
+                                                    background: root.routing-mode == 1 ? Palette.accent-bg : transparent;
+                                                    border-color: root.routing-mode == 1 ? Palette.accent-border : transparent;
+                                                    border-width: 1px;
+                                                    Text {
+                                                        text: @tr("Direct by default");
+                                                        color: root.routing-mode == 1 ? Palette.accent : Palette.muted;
+                                                        font-size: 12px;
+                                                        font-weight: 600;
+                                                        horizontal-alignment: center;
+                                                        vertical-alignment: center;
+                                                    }
+                                                    TouchArea {
+                                                        enabled: !root.busy;
+                                                        mouse-cursor: pointer;
+                                                        clicked => { root.set-routing-logic(true, 1); }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Region tabs
+                                        HorizontalLayout {
+                                            alignment: start;
+                                            spacing: 6px;
+                                            ActionButton { label: @tr("All"); small: true; primary: root.list-region-filter == 0; clicked => { root.filter-main-lists(0); } }
+                                            ActionButton { label: "RU"; small: true; primary: root.list-region-filter == 1; clicked => { root.filter-main-lists(1); } }
+                                            ActionButton { label: "CN"; small: true; primary: root.list-region-filter == 2; clicked => { root.filter-main-lists(2); } }
+                                            ActionButton { label: "IR"; small: true; primary: root.list-region-filter == 3; clicked => { root.filter-main-lists(3); } }
+                                            ActionButton { label: "EU"; small: true; primary: root.list-region-filter == 4; clicked => { root.filter-main-lists(4); } }
+                                            ActionButton { label: @tr("Services"); small: true; primary: root.list-region-filter == 5; clicked => { root.filter-main-lists(5); } }
+                                        }
+                                    }
+
+                                    for item in root.main-screen-lists : Rectangle {
+                                        Rectangle { y: 0; width: parent.width; height: 1px; background: Palette.line; }
+                                        HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+                                            padding-top: 9px;
+                                            padding-bottom: 9px;
+                                            spacing: 10px;
+                                            alignment: space-between;
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                min-width: 0px;
+                                                spacing: 2px;
+                                                HorizontalLayout {
+                                                    spacing: 6px;
+                                                    Badge { text: item.region; accent: item.active; }
+                                                    Text { text: item.name; color: Palette.text; font-size: 12.5px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                                                    Badge { text: item.kind-label; }
+                                                    if item.compiled : Badge { text: ".srs"; accent: true; }
+                                                    if !item.installed : Badge { text: @tr("Auto-download"); }
+                                                }
+                                                Text { text: item.description; color: Palette.muted; font-size: 11px; overflow: elide; }
+                                            }
+                                            HorizontalLayout {
+                                                horizontal-stretch: 0;
+                                                spacing: 8px;
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    Text {
+                                                        text: item.active ? @tr("Active") : (item.installed ? @tr("Ready") : @tr("Download + enable"));
+                                                        color: item.active ? Palette.accent : Palette.muted;
+                                                        font-size: 11px;
+                                                    }
+                                                }
+                                                VerticalLayout {
+                                                    alignment: center;
+                                                    ToggleSwitch {
+                                                        checked: item.active;
+                                                        enabled: !root.busy;
+                                                        toggled(v) => { root.toggle-active-list(item.id, v); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Downloadable lists (MetaCubeX + Custom URLs)
+                        Card {
+                            VerticalLayout {
+                                HorizontalLayout {
+                                    padding: 14px;
+                                    spacing: 12px;
+                                    alignment: space-between;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        min-width: 0px;
+                                        spacing: 2px;
+                                        Text { text: @tr("Downloadable lists · MetaCubeX and custom URLs"); color: Palette.text; font-size: 15px; font-weight: 600; }
+                                        Text { text: @tr("Validated and compiled into .srs files"); color: Palette.muted; font-size: 11.5px; wrap: word-wrap; }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 0;
+                                        ActionButton {
+                                            label: @tr("Refresh all");
+                                            small: true;
+                                            enabled: !root.busy;
+                                            clicked => { root.refresh-all-lists(); }
+                                        }
+                                    }
+                                }
+
+                                for item in root.domain-lists : Rectangle {
+                                    Rectangle { y: 0; width: parent.width; height: 1px; background: Palette.line; }
+                                    HorizontalLayout {
+                                        padding: 12px;
+                                        spacing: 10px;
+                                        alignment: space-between;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            spacing: 3px;
+                                            HorizontalLayout {
+                                                spacing: 6px;
+                                                Badge { text: item.region; accent: item.active; }
+                                                Text { text: item.name; color: Palette.text; font-size: 13px; font-weight: 600; vertical-alignment: center; }
+                                                Badge { text: item.role-label; }
+                                                Badge { text: item.kind-label; }
+                                                if item.compiled : Badge { text: ".srs"; accent: true; }
+                                                if item.custom : Badge { text: "URL"; }
+                                            }
+                                            Text {
+                                                text: item.url != "" ? item.url : item.description;
+                                                color: Palette.muted;
+                                                font-size: 11px;
+                                                overflow: elide;
+                                            }
+                                        }
+                                        HorizontalLayout {
+                                            horizontal-stretch: 0;
+                                            spacing: 8px;
+                                            VerticalLayout {
+                                                alignment: center;
+                                                ToggleSwitch {
+                                                    checked: item.active;
+                                                    enabled: !root.busy;
+                                                    toggled(v) => { root.toggle-active-list(item.id, v); }
+                                                }
+                                            }
+                                            ActionButton {
+                                                label: item.installed ? @tr("Refresh") : @tr("Download");
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.download-domain-list(item.id); }
+                                            }
+                                            if item.installed : ActionButton {
+                                                label: @tr("+ Bypass");
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.add-list-to-bypass(item.id, item.name); }
+                                            }
+                                            if item.custom : ActionButton {
+                                                label: @tr("Delete");
+                                                danger: true;
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.remove-custom-list(item.id); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+
+                    }
+
+                    // ============================================================
+                    // PAGE 4: SETTINGS, DAEMON, BACKUP, LOGS
+                    // ============================================================
+                    if root.active-page == 4 : VerticalLayout {
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Text { horizontal-stretch: 1; text: "Language  /  Язык"; color: Palette.text; vertical-alignment: center; }
+                            ActionButton { width: 110px; label: "Русский"; clicked => { root.choose-language("ru"); } }
+                            ActionButton { width: 110px; label: "English"; clicked => { root.choose-language("en"); } }
+                        }
+                        spacing: 14px;
+
+                        HorizontalLayout {
+                            spacing: 14px;
+
+                            // Left settings card
+                            Card {
+                                width: (main-scroll.visible-width - 54px) / 2;
+                                horizontal-stretch: 1;
+                                VerticalLayout {
+                                    padding: 16px;
+                                    spacing: 14px;
+                                    Text { text: @tr("Connection and Windows"); color: Palette.text; font-size: 15px; font-weight: 600; }
+
+                                    VerticalLayout {
+                                        spacing: 5px;
+                                        Text { text: @tr("Preferred local proxy port"); color: Palette.text; font-size: 12px; }
+                                        LineEdit {
+                                            width: 140px;
+                                            text <=> root.draft-port;
+                                            enabled: !root.busy;
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: space-between;
+                                        spacing: 12px;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            Text { text: @tr("Bypass LAN"); color: Palette.text; font-size: 12.5px; font-weight: 600; }
+                                            Text { text: @tr("Route private IP addresses directly"); color: Palette.muted; font-size: 11px; wrap: word-wrap; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 0;
+                                            ToggleSwitch { checked: root.draft-bypass-lan; enabled: !root.busy; toggled(v) => { root.draft-bypass-lan = v; } }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: space-between;
+                                        spacing: 12px;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            Text { text: @tr("Windows system proxy"); color: Palette.text; font-size: 12.5px; font-weight: 600; }
+                                            Text { text: @tr("Use 127.0.0.1 and the local port in proxy mode, then restore on disconnect"); color: Palette.muted; font-size: 11px; wrap: word-wrap; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 0;
+                                            ToggleSwitch { checked: root.draft-system-proxy; enabled: !root.busy; toggled(v) => { root.draft-system-proxy = v; } }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: space-between;
+                                        spacing: 12px;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            Text { text: @tr("Start with Windows"); color: Palette.text; font-size: 12.5px; font-weight: 600; }
+                                            Text { text: @tr("Start minimized in the tray on sign-in"); color: Palette.muted; font-size: 11px; wrap: word-wrap; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 0;
+                                            ToggleSwitch { checked: root.draft-autostart; enabled: !root.busy; toggled(v) => { root.draft-autostart = v; } }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: space-between;
+                                        spacing: 12px;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            Text { text: @tr("Connect on startup"); color: Palette.text; font-size: 12.5px; font-weight: 600; }
+                                            Text { text: @tr("Start the tunnel automatically"); color: Palette.muted; font-size: 11px; wrap: word-wrap; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 0;
+                                            ToggleSwitch { checked: root.draft-auto-connect; enabled: !root.busy; toggled(v) => { root.draft-auto-connect = v; } }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: space-between;
+                                        spacing: 12px;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            Text { text: @tr("Kill switch (WFP, TUN)"); color: Palette.text; font-size: 12.5px; font-weight: 600; }
+                                            Text { text: @tr("Block traffic if the engine crashes"); color: Palette.muted; font-size: 11px; wrap: word-wrap; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 0;
+                                            ToggleSwitch { checked: root.draft-kill-switch; enabled: !root.busy; toggled(v) => { root.draft-kill-switch = v; } }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: space-between;
+                                        spacing: 12px;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            Text { text: @tr("Xray support (XHTTP)"); color: Palette.text; font-size: 12.5px; font-weight: 600; }
+                                            Text { text: root.xray-installed ? @tr("Xray installed") : @tr("Downloaded on demand"); color: Palette.muted; font-size: 11px; wrap: word-wrap; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 0;
+                                            ToggleSwitch { checked: root.draft-xray-enabled; enabled: !root.busy; toggled(v) => { root.draft-xray-enabled = v; } }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: space-between;
+                                        spacing: 12px;
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            Text { text: @tr("3D routes and city on globe"); color: Palette.text; font-size: 12.5px; font-weight: 600; }
+                                            Text { text: @tr("Locate you and servers using ipwho.is"); color: Palette.muted; font-size: 11px; wrap: word-wrap; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            horizontal-stretch: 0;
+                                            ToggleSwitch {
+                                                checked: root.origin-sharing-enabled;
+                                                enabled: !root.busy;
+                                                toggled(v) => { root.set-origin-sharing(v); }
+                                            }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: end;
+                                        ActionButton {
+                                            label: root.connected ? @tr("Save and apply") : @tr("Save settings");
+                                            primary: true;
+                                            enabled: !root.busy;
+                                            clicked => { root.save-settings(); }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Right settings card: Daemon + Encrypted Backup
+                            VerticalLayout {
+                                alignment: start;
+                                min-width: 0px;
+                                horizontal-stretch: 1;
+                                spacing: 14px;
+
+                                Card {
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 10px;
+                                        HorizontalLayout {
+                                            alignment: space-between;
+                                            spacing: 10px;
+                                            Text { text: @tr("Windows service (brewer-daemon)"); color: Palette.text; font-size: 15px; font-weight: 600; horizontal-stretch: 1; overflow: elide; }
+                                            Badge {
+                                                text: root.daemon-available ? @tr("Running") : @tr("Inactive");
+                                                accent: root.daemon-available;
+                                            }
+                                        }
+                                        Text {
+                                            text: @tr("Use TUN and WFP kill switch without repeated elevation");
+                                            color: Palette.muted;
+                                            font-size: 11.5px;
+                                            wrap: word-wrap;
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            if !root.daemon-available : ActionButton {
+                                                label: @tr("Set up service + tray");
+                                                primary: true;
+                                                small: true;
+                                                enabled: !root.busy && !root.connected && !root.changing && root.daemon-binary-found;
+                                                clicked => { root.setup-daemon-autostart(); }
+                                            }
+                                            ActionButton {
+                                                label: root.daemon-available ? @tr("Update service") : @tr("Service only");
+                                                small: true;
+                                                enabled: !root.busy && !root.connected && !root.changing && root.daemon-binary-found;
+                                                clicked => { root.install-daemon(); }
+                                            }
+                                            if root.daemon-available : ActionButton {
+                                                label: @tr("Uninstall service");
+                                                danger: true;
+                                                small: true;
+                                                enabled: !root.busy && !root.connected && !root.changing;
+                                                clicked => { root.uninstall-daemon(); }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Card {
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 10px;
+                                        Text { text: @tr("Encrypted backup"); color: Palette.text; font-size: 15px; font-weight: 600; }
+                                        Text {
+                                            text: @tr("Portable .brewer file protected by Argon2 and ChaCha20-Poly1305");
+                                            color: Palette.muted;
+                                            font-size: 11.5px;
+                                            wrap: word-wrap;
+                                        }
+                                        LineEdit {
+                                            placeholder-text: @tr("Password (at least 6 characters)");
+                                            input-type: password;
+                                            text <=> root.backup-passphrase;
+                                            enabled: !root.busy;
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            ActionButton {
+                                                label: @tr("Export .brewer");
+                                                small: true;
+                                                enabled: !root.busy;
+                                                clicked => { root.export-backup(); }
+                                            }
+                                            ActionButton {
+                                                label: @tr("Import .brewer");
+                                                small: true;
+                                                enabled: !root.busy && !root.connected;
+                                                clicked => { root.import-backup(); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Logs card
+                        Card {
+                            VerticalLayout {
+                                HorizontalLayout {
+                                    padding: 14px;
+                                    alignment: space-between;
+                                    Text { text: @tr("Engine log"); color: Palette.text; font-size: 15px; font-weight: 600; }
+                                    ActionButton {
+                                        label: @tr("Refresh log");
+                                        small: true;
+                                        enabled: !root.busy;
+                                        clicked => { root.refresh-logs(); }
+                                    }
+                                }
+                                if root.logs.length == 0 : Rectangle {
+                                    height: 60px;
+                                    Text { text: @tr("No log entries yet."); color: Palette.muted; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                for entry in root.logs : Rectangle {
+                                    Rectangle { y: 0; width: parent.width; height: 1px; background: Palette.line; }
+                                    HorizontalLayout {
+                                        padding-left: 14px; padding-right: 14px; padding-top: 6px; padding-bottom: 6px;
+                                        spacing: 10px;
+                                        Text { text: entry.engine + " · " + entry.level; color: Palette.accent; font-size: 11px; width: 105px; }
+                                        Text { text: entry.message; color: Palette.muted; font-size: 11px; wrap: word-wrap; horizontal-stretch: 1; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // MODAL OVERLAYS
+    // =========================================================================
+    if root.modal != 0 : Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #000000cc;
+
+        TouchArea {} // block clicks behind modal
+
+        Card {
+            width: min(540px, parent.width - 40px);
+            height: min(modal-body.preferred-height, parent.height - 48px);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-color: Palette.line-bright;
+            clip: true;
+
+            modal-body := VerticalLayout {
+                alignment: start;
+
+            // Modal 1: Import profiles
+            if root.modal == 1 : VerticalLayout {
+                alignment: start;
+                padding: 18px;
+                spacing: 12px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text { text: @tr("Add profiles or subscription"); color: Palette.text; font-size: 17px; font-weight: 700; }
+                    ActionButton { label: "×"; small: true; clicked => { root.modal = 0; } }
+                }
+                Text { text: @tr("Paste one link per line or a subscription URL"); color: Palette.muted; font-size: 12px; wrap: word-wrap; }
+                TextEdit {
+                    height: 150px;
+                    text <=> root.import-input;
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    ActionButton { label: @tr("Cancel"); clicked => { root.modal = 0; } }
+                    ActionButton {
+                        label: @tr("Import");
+                        primary: true;
+                        enabled: !root.busy && root.import-input != "";
+                        clicked => { root.submit-import(root.import-input); }
+                    }
+                }
+            }
+
+            // Modal 2: Add Custom URL List
+            if root.modal == 2 : VerticalLayout {
+                alignment: start;
+                padding: 18px;
+                spacing: 12px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text { text: @tr("Add custom URL list"); color: Palette.text; font-size: 17px; font-weight: 700; }
+                    ActionButton { label: "×"; small: true; clicked => { root.modal = 0; } }
+                }
+                Text { text: @tr("Supports sing-box JSON rule sets and plain text lists"); color: Palette.muted; font-size: 11.5px; wrap: word-wrap; }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: @tr("Name"); color: Palette.text; font-size: 12px; }
+                    LineEdit { placeholder-text: @tr("Example: Bypass"); text <=> root.custom-list-name; }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: @tr("List URL"); color: Palette.text; font-size: 12px; }
+                    LineEdit { placeholder-text: "https://..."; text <=> root.custom-list-url; }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: @tr("Entry type"); color: Palette.text; font-size: 12px; }
+                    ComboBox {
+                        model: [@tr("Domains (geosite / text)"), @tr("IP addresses and subnets (geoip / CIDR)")];
+                        current-index <=> root.custom-list-kind;
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    ActionButton { label: @tr("Cancel"); clicked => { root.modal = 0; } }
+                    ActionButton {
+                        label: @tr("Download and add");
+                        primary: true;
+                        enabled: !root.busy && root.custom-list-name != "" && root.custom-list-url != "";
+                        clicked => { root.submit-custom-list(); }
+                    }
+                }
+            }
+
+            // Modal 3: Rule Editor
+            if root.modal == 3 : VerticalLayout {
+                alignment: start;
+                padding: 18px;
+                spacing: 10px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text { text: root.edit-rule-id == "" ? @tr("New group") : @tr("Edit group"); color: Palette.text; font-size: 17px; font-weight: 700; }
+                    ActionButton { label: "×"; small: true; clicked => { root.modal = 0; } }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: @tr("Group name"); color: Palette.text; font-size: 12px; }
+                    LineEdit { text <=> root.edit-rule-name; }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Text { text: @tr("Domains (one per line)"); color: Palette.text; font-size: 11.5px; }
+                        TextEdit { height: 76px; text <=> root.edit-rule-domains; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Text { text: @tr("Processes / paths (TUN)"); color: Palette.text; font-size: 11.5px; }
+                        TextEdit { height: 76px; text <=> root.edit-rule-processes; }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: @tr("Downloaded lists"); color: Palette.text; font-size: 11.5px; }
+                    Rectangle {
+                        height: 92px;
+                        border-radius: 5px;
+                        border-width: 1px;
+                        border-color: Palette.line;
+                        background: Palette.surface-deep;
+                        lists-scroll := ScrollView {
+                            width: parent.width;
+                            height: parent.height;
+                            horizontal-scrollbar-policy: always-off;
+                            VerticalLayout {
+                                width: max(lists-scroll.visible-width, 1px);
+                                padding: 8px;
+                                spacing: 6px;
+                                for dl[dl-idx] in root.domain-lists : Rectangle {
+                                    height: dl.installed ? 24px : 0px;
+                                    clip: true;
+                                    if dl.installed : CheckBox {
+                                        width: parent.width;
+                                        text: dl.name;
+                                        checked: dl.selected-in-editor;
+                                        toggled => { root.toggle-editor-list(dl-idx, self.checked); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: @tr("Route traffic"); color: Palette.text; font-size: 12px; }
+                    ComboBox {
+                        model: [@tr("Via profile"), @tr("Direct (bypass)"), @tr("Block")];
+                        current-index <=> root.edit-rule-action;
+                    }
+                }
+                if root.edit-rule-action == 0 : VerticalLayout {
+                    spacing: 4px;
+                    Text { text: @tr("Profile"); color: Palette.text; font-size: 12px; }
+                    ComboBox {
+                        model: root.selectable-profile-names;
+                        current-index <=> root.edit-rule-profile-index;
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    ActionButton { label: @tr("Cancel"); clicked => { root.modal = 0; } }
+                    ActionButton {
+                        label: @tr("Save");
+                        primary: true;
+                        enabled: !root.busy && root.edit-rule-name != "";
+                        clicked => { root.submit-rule(); }
+                    }
+                }
+            }
+
+            // Modal 4: Location Editor
+            if root.modal == 4 : VerticalLayout {
+                alignment: start;
+                padding: 18px;
+                spacing: 12px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text { text: @tr("Map location · ") + root.edit-loc-title; color: Palette.text; font-size: 16px; font-weight: 700; }
+                    ActionButton { label: "×"; small: true; clicked => { root.modal = 0; } }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    ActionButton {
+                        label: @tr("Locate by IP");
+                        small: true;
+                        enabled: !root.busy;
+                        clicked => { root.locate-profile-ip(); }
+                    }
+                    Text { text: @tr("Sends the public server IP to ipwho.is"); color: Palette.muted; font-size: 11px; vertical-alignment: center; }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: @tr("Label"); color: Palette.text; font-size: 12px; }
+                    LineEdit { text <=> root.edit-loc-label; }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Text { text: @tr("Latitude (-90..90)"); color: Palette.text; font-size: 12px; }
+                        LineEdit { text <=> root.edit-loc-lat; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+                        Text { text: @tr("Longitude (-180..180)"); color: Palette.text; font-size: 12px; }
+                        LineEdit { text <=> root.edit-loc-lon; }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    ActionButton { label: @tr("Remove pin"); danger: true; enabled: !root.busy; clicked => { root.save-location(false); } }
+                    ActionButton { label: @tr("Cancel"); clicked => { root.modal = 0; } }
+                    ActionButton { label: @tr("Save"); primary: true; enabled: !root.busy; clicked => { root.save-location(true); } }
+                }
+            }
+
+            // Modal 5: First-Run Daemon + Tray Autostart Confirmation
+            if root.modal == 5 : VerticalLayout {
+                alignment: start;
+                padding: 20px;
+                spacing: 12px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text { text: @tr("Set up BREWER-E service"); color: Palette.text; font-size: 17px; font-weight: 700; horizontal-stretch: 1; vertical-alignment: center; }
+                    ActionButton { label: "×"; small: true; clicked => { root.dismiss-daemon-prompt(); } }
+                }
+                Text {
+                    text: @tr("Install the Windows background service (BrewerEDaemon) and enable tray startup?");
+                    color: Palette.text;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    vertical-stretch: 0;
+                    background: Palette.surface-deep;
+                    border-color: Palette.line;
+                    border-width: 1px;
+                    border-radius: 6px;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+                        Text { text: @tr("• TUN and WFP kill switch without repeated elevation"); color: Palette.muted; font-size: 11.5px; wrap: word-wrap; }
+                        Text { text: @tr("• The client starts minimized when you sign in"); color: Palette.muted; font-size: 11.5px; wrap: word-wrap; }
+                        Text { text: @tr("• Service pipe access restricted to your Windows SID"); color: Palette.muted; font-size: 11.5px; wrap: word-wrap; }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    ActionButton {
+                        label: @tr("Not now");
+                        enabled: !root.busy;
+                        clicked => { root.dismiss-daemon-prompt(); }
+                    }
+                    ActionButton {
+                        label: @tr("Confirm and set up");
+                        primary: true;
+                        enabled: !root.busy;
+                        clicked => { root.setup-daemon-autostart(); }
+                    }
+                }
+            }
+            }
+        }
+    }
+}
